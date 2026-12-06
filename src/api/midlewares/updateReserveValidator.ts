@@ -2,10 +2,10 @@ import { celebrate, Joi, Segments } from 'celebrate';
 
 const updateReserveValidator = celebrate({
   [Segments.BODY]: {
-    startDate: Joi.date(),
-    endDate: Joi.date(),
+    startDate: Joi.date().iso(),
+    endDate: Joi.date().iso(),
     finalValue: Joi.number(),
-    carId: Joi.number(),
+    carId: Joi.number().integer(),
   },
 });
 

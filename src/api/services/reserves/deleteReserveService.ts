@@ -20,14 +20,12 @@ class DeleteReserveService {
     const reserve = await reserveRepository.findOneBy({ id });
 
     if (!reserve) {
-      throw new Error('Carro não encontrado.');
+      throw new Error('Reserva não encontrada.');
     }
 
-    // if (reserve.userId !== userId) {
-    //   throw new Error(
-    //     'Usuario não tem permissão para excluir reservea de outro usuario',
-    //   );
-    // }
+    if (reserve.userId !== userId) {
+      throw new Error('Você só pode excluir as suas próprias reservas.');
+    }
 
     await reserveRepository.remove(reserve);
   }

@@ -12,7 +12,12 @@
   },
   "servers": [
     {
-      "url": "http://localhost:3000/v1/"
+      "url": "/v1/",
+      "description": "Servidor atual"
+    },
+    {
+      "url": "http://localhost:3000/v1/",
+      "description": "Local"
     }
   ],
   "tags": [
@@ -632,6 +637,27 @@
         }
       }
     },
+    "/user/me": {
+      "get": {
+        "tags": [
+          "Usuários"
+        ],
+        "summary": "Retorna o usuário autenticado (dono do token)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Usuário autenticado (sem a senha)"
+          },
+          "401": {
+            "description": "Token ausente ou inválido"
+          }
+        }
+      }
+    },
     "/user/{id}": {
       "get": {
         "summary": "Busca um usuário pelo ID",
@@ -863,13 +889,13 @@
                 "properties": {
                   "startDate": {
                     "type": "string",
-                    "example": "20/04/2023",
-                    "description": "Data de início da reserva"
+                    "example": "2026-12-10",
+                    "description": "Data de início da reserva (ISO 8601: AAAA-MM-DD)"
                   },
                   "endDate": {
                     "type": "string",
-                    "example": "30/04/2023",
-                    "description": "Data de término da reserva"
+                    "example": "2026-12-13",
+                    "description": "Data de término da reserva (ISO 8601: AAAA-MM-DD)"
                   },
                   "carId": {
                     "type": "integer",

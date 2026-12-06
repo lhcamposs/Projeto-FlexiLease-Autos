@@ -8,6 +8,7 @@ const userRouter = Router();
 const userController = new UserController();
 
 userRouter.post('/', createUserValidator, userController.create);
+userRouter.get('/me', isAuthenticated, userController.me);
 userRouter.get('/:id', isAuthenticated, userController.show);
 userRouter.put(
   '/:id',

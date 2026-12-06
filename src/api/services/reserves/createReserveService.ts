@@ -2,14 +2,13 @@ import CarModel from '@/api/models/car.model';
 import ReserveModel from '@/api/models/reserve.model';
 import UserModel from '@/api/models/user.model';
 import { AppDataSource } from '@/database/data-source';
-import { differenceInDays } from 'date-fns';
+import { calculateFinalValue, ensureCarIsAvailable } from './reserveRules';
 
 interface IRequestCreateReserve {
-  startDate: Date;
-  endDate: Date;
+  startDate: Date | string;
+  endDate: Date | string;
   carId: number;
   userId: number;
-  finalValue: number;
 }
 
 class CreateReserveService {
@@ -23,49 +22,36 @@ class CreateReserveService {
     const userRepository = AppDataSource.getRepository(UserModel);
     const carRepository = AppDataSource.getRepository(CarModel);
 
-    const car = await carRepository.findOne({ where: { id: carId } });
+    const car = await carRepository.findOneBy({ id: carId });
     if (!car) {
       throw new Error('Carro não encontrado.');
     }
 
-    const user = await userRepository.findOne({ where: { id: userId } });
+    const user = await userRepository.findOneBy({ id: userId });
     if (!user) {
-      throw new Error('User não encontrado.');
-    }
-
-    const numberOfDays = differenceInDays(endDate, startDate);
-    const finalValue = car.valuePerDay * numberOfDays;
-    if (finalValue == 0) {
-      throw new Error('Sem valor final.');
+      throw new Error('Usuário não encontrado.');
     }
 
     if (!user.qualified) {
       throw new Error(
-        'Usuario deve ter mais de 18 anos para efetuar a reserva',
+        'Usuário deve ter mais de 18 anos para efetuar a reserva',
       );
     }
 
-    const existingReserve = reserveRepository.findOne({
-      where: {
-        carId,
-        startDate,
-        endDate,
-      },
-    });
-    if (!existingReserve) {
-      throw new Error('Já existe uma reserva nesse carro');
-    }
+    const start = new Date(startDate);
+    const end = new Date(endDate);
+    const finalValue = calculateFinalValue(car, start, end);
+    await ensureCarIsAvailable(carId, start, end);
 
-    const reserve = await reserveRepository.create({
-      startDate,
-      endDate,
+    const reserve = reserveRepository.create({
+      startDate: start,
+      endDate: end,
       carId,
       finalValue,
       userId,
     });
 
     await reserveRepository.save(reserve);
-
     return reserve;
   }
 }

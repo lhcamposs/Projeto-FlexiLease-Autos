@@ -5,7 +5,7 @@ import authConfig from '../utils/auth';
 interface ITokenPayload {
   iat: number;
   exp: number;
-  sub: number;
+  sub: string;
 }
 
 export default function isAuthenticated(
@@ -16,22 +16,22 @@ export default function isAuthenticated(
   const authHeader = req.headers.authorization;
 
   if (!authHeader) {
-    throw new Error('JWT Token is missing.');
+    res.status(401).json({ error: 'Token JWT ausente.' });
+    return;
   }
 
   const [, token] = authHeader.split(' ');
 
   try {
     const decodedToken = verify(token, authConfig.jwt.secret as Secret);
-
     const { sub } = decodedToken as ITokenPayload;
 
     req.user = {
-      id: sub,
+      id: Number(sub),
     };
 
     return next();
-  } catch (error) {
-    throw new Error('Esta faltando o token JWT', error);
+  } catch {
+    res.status(401).json({ error: 'Token JWT inválido ou expirado.' });
   }
 }

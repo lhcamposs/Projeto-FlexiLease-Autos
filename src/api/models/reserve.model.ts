@@ -3,6 +3,7 @@ import {
   CreateDateColumn,
   Entity,
   PrimaryGeneratedColumn,
+  UpdateDateColumn,
 } from 'typeorm';
 
 @Entity('reserve')
@@ -10,25 +11,25 @@ class ReserveModel {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @CreateDateColumn()
+  @Column({ type: Date })
   startDate: Date;
 
-  @Column()
+  @Column({ type: Date })
   endDate: Date;
 
-  @Column()
+  @Column('int')
   carId: number;
 
-  @Column()
+  @Column('float')
   finalValue: number;
 
-  @Column()
+  @Column('int')
   userId: number;
 
   @CreateDateColumn()
   created_at: Date;
 
-  @CreateDateColumn()
+  @UpdateDateColumn()
   updated_at: Date;
 }
 

@@ -3,6 +3,7 @@ import {
   CreateDateColumn,
   Entity,
   PrimaryGeneratedColumn,
+  UpdateDateColumn,
 } from 'typeorm';
 
 @Entity('cars')
@@ -13,22 +14,22 @@ class CarModel {
   @Column()
   model: string;
 
-  @Column()
+  @Column('int')
   year: number;
 
-  @Column()
+  @Column('float')
   valuePerDay: number;
 
   @Column('simple-array')
   acessories: string[];
 
-  @Column()
+  @Column('int')
   numberOfPassengers: number;
 
   @CreateDateColumn()
   created_at: Date;
 
-  @CreateDateColumn()
+  @UpdateDateColumn()
   updated_at: Date;
 }
 

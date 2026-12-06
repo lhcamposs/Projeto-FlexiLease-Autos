@@ -7,11 +7,12 @@ import { differenceInYears } from 'date-fns';
 interface IRequestCreateUser {
   name: string;
   cpf: string;
-  birth: Date;
+  birth: Date | string;
   cep: string;
   email: string;
   password: string;
-  qualified: boolean;
+  /** Ignorado: calculado pela data de nascimento. */
+  qualified?: boolean;
 }
 
 class CreateUserService {
@@ -25,28 +26,26 @@ class CreateUserService {
   }: IRequestCreateUser): Promise<UserModel> {
     const userRepository = AppDataSource.getRepository(UserModel);
 
-    const existingCpf = await userRepository.findOne({ where: { cpf } });
+    const existingCpf = await userRepository.findOneBy({ cpf });
     if (existingCpf) {
-      throw new Error('Cpf já cadastrado');
+      throw new Error('CPF já cadastrado');
     }
 
-    const existingEmail = await userRepository.findOne({ where: { email } });
+    const existingEmail = await userRepository.findOneBy({ email });
     if (existingEmail) {
-      throw new Error('Email já cadastrado');
+      throw new Error('E-mail já cadastrado');
     }
 
+    const birthDate = new Date(birth);
     const hashedPassword = await hash(password, 8);
-
-    const age = differenceInYears(new Date(), birth);
-
-    const qualified = age >= 18;
-
+    // "qualified" é calculado pela idade, não confiamos no valor enviado.
+    const qualified = differenceInYears(new Date(), birthDate) >= 18;
     const userAddress = await fetchAddresByCep(cep);
 
     const user = userRepository.create({
       name,
       cpf,
-      birth,
+      birth: birthDate,
       cep,
       email,
       password: hashedPassword,
@@ -55,7 +54,6 @@ class CreateUserService {
     });
 
     await userRepository.save(user);
-
     return user;
   }
 }

@@ -1,93 +1,84 @@
-# FlexiLease Autos
+# FlexiLease Autos — API
 
-Esta é uma API RESTful para gerenciar tutores e seus pets, utilizando Sequelize e MySQL.
+API REST para uma locadora de carros: cadastro e autenticação de usuários (JWT), CRUD de carros e CRUD de reservas com cálculo automático do valor e bloqueio de períodos sobrepostos.
 
-## 📄 Desccrição do projeto
+É a API consumida pelo app Flutter **FlexiLease App** (projeto final da disciplina de Flutter).
 
-O projeto consiste no desenvolvimento de uma FULL API REST para uma locadora de carros, utilizando as tecnologias e conhecimentos aprendidos nos cursos
+## Tecnologias
 
-## 🚩 Requisitos
+- **Linguagem:** TypeScript
+- **Ambiente de execução:** Node.js (18 ou superior)
+- **Framework:** Express
+- **ORM:** TypeORM
+- **Banco de dados:** SQLite (desenvolvimento) ou PostgreSQL (produção, via `DATABASE_URL`)
+- **Validação:** celebrate/Joi
+- **Autenticação:** JSON Web Token (jsonwebtoken + bcryptjs)
+- **Documentação:** Swagger (OpenAPI 3)
+- **Testes:** Jest + Supertest
 
-- Node.js
-- NPM ou Yarn
-
-## Como iniciar
-
-- Para iniciar execute os seguintes comandos
-
-- Recomendado usar o terminal do WSL/linux ou Git Bash para funcionar corretamente todos os comandos
-
-- Abrir terminal
-
-- Clone o repositorio:
+## Como rodar localmente
 
 ```bash
-  git clone https://github.com/lhcamposs/Projeto-FlexiLease-Autos
-```
-
-- Acesse a pasta clonada
-
-```bash
-  cd Projeto-FlexiLease-Autos
-```
-
-- Instale as dependencias:
-
-```bash
-  npm install
-```
-
-ou
-
-```bash
-  yarn install
-```
-
-- Criar arquivo .env com base no arquivo de exemplo, para configuração de variáveis de ambiente:
-
-```bash
+git clone https://github.com/lhcamposs/Projeto-FlexiLease-Autos
+cd Projeto-FlexiLease-Autos
+npm install
 cp .env.example .env
-```
-
-## Executando a aplicação
-
-- Inicie o aplicação com o comando de npm
-
-```bash
-npm start
-```
-
-- Caso queira iniciar em ambiente de desenvolvimento
-
-```bash
 npm run dev
 ```
 
-- A API estará disponivel em <https://localhost:3000/>
+A API fica em `http://localhost:3000` e a documentação em `http://localhost:3000/v1/docs`.
 
-## Documentação
+Outros comandos:
 
-A documentação swagger esta disponivel no seguinte [link](https://app.swaggerhub.com/apis/LHCAMPOSSOARES/projeto-flexi_lease_autos/1.0.0)
+| Comando | O que faz |
+|---|---|
+| `npm run build` | Compila para `dist/` (resolve os aliases `@/`) |
+| `npm start` | Executa a versão compilada |
+| `npm test` | Roda os testes de integração (SQLite em memória) |
+| `npm run lint` | Verifica o estilo do código |
 
-Assim que iniciar o servidor também podera acessar ar documentação pela rota
+## Variáveis de ambiente
 
-```https
-http://localhost:3000/v1/docs
-```
+| Variável | Obrigatória | Descrição |
+|---|---|---|
+| `APP_SECRET` | Em produção | Chave para assinar os tokens JWT |
+| `PORT` | Não | Porta HTTP (padrão 3000; o Render define sozinho) |
+| `DATABASE_URL` | Não | Connection string do Postgres. Sem ela, usa SQLite |
+| `DATABASE_SSL` | Não | `false` para Postgres local sem SSL |
+| `SQLITE_PATH` | Não | Caminho do arquivo SQLite (padrão `./database.sqlite`) |
 
-## ✅ Tecnologias Utilizadas
+## Endpoints
 
-**Linguagem:** Typescript
+Todas as rotas, exceto `POST /v1/user` e `POST /v1/auth`, exigem o cabeçalho `Authorization: Bearer <token>`.
 
-**Ambiente de execução:** node.js
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/` | Saúde da API |
+| POST | `/v1/user` | Cadastra usuário (`qualified` é calculado pela idade) |
+| POST | `/v1/auth` | Login. Retorna `{ "accessToken": "..." }` |
+| GET | `/v1/user/me` | Usuário autenticado |
+| GET / PUT / DELETE | `/v1/user/:id` | Somente o próprio usuário |
+| GET / POST | `/v1/car` | Lista (`{ cars, total }`) / cadastra carro |
+| GET / PUT / PATCH / DELETE | `/v1/car/:id` | Detalha / atualiza / atualiza acessórios / exclui |
+| GET / POST | `/v1/reserve` | Lista (`{ reserves, total }`) / cria reserva |
+| GET / PUT / DELETE | `/v1/reserve/:id` | Detalha / altera / exclui (só o dono altera ou exclui) |
 
-**Framework BackEnd:** Express
+Regras principais:
 
-**SQLite** como banco de dados
+- **Carro:** ano entre 1950 e o ano seguinte ao atual; pelo menos um acessório, sem repetição.
+- **Usuário:** CPF no formato `000.000.000-00`, CEP `00000-000`, senha com 6 ou mais caracteres. O endereço é preenchido pelo ViaCEP.
+- **Reserva:** só para maiores de 18 anos; data final depois da inicial; `finalValue = diárias × valorPorDia`, calculado pela API; não pode haver duas reservas do mesmo carro no mesmo período.
+- Erros de validação retornam **400**, falta de token **401**, acesso a recurso de outro usuário **403** e recurso inexistente **404**, sempre em JSON.
 
-**TypeORM** como ORM
+## Deploy gratuito no Render
+
+1. **Banco persistente (recomendado).** O disco do plano gratuito do Render é apagado quando o serviço reinicia ou "dorme", e com ele o SQLite. Crie um Postgres gratuito (por exemplo no [Neon](https://neon.tech) ou no próprio Render) e copie a connection string.
+2. No [Render](https://render.com), clique em **New + → Blueprint** e selecione este repositório. O arquivo `render.yaml` já define build, start, health check e uma `APP_SECRET` aleatória.
+3. Quando pedir, cole a connection string em `DATABASE_URL`. Se deixar em branco, a API funciona com SQLite, mas os dados somem a cada reinício.
+4. Ao terminar o deploy, teste `https://<seu-servico>.onrender.com/` e `.../v1/docs`.
+
+No plano gratuito o serviço "dorme" após 15 minutos sem acesso, e a primeira requisição depois disso leva cerca de um minuto. Abra a URL no navegador alguns minutos antes de apresentar.
 
 ## Licença
 
-Este projeto está licenciado sob a licença
-[MIT](https://choosealicense.com/licenses/mit/).
+Este projeto está licenciado sob a licença [MIT](https://choosealicense.com/licenses/mit/).

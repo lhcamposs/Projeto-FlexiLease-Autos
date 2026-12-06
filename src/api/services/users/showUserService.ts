@@ -10,7 +10,7 @@ class ShowUserService {
     });
 
     if (!user) {
-      throw new Error('Usuario não encontrado!');
+      throw new Error('Usuário não encontrado!');
     }
 
     return user;

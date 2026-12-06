@@ -19,12 +19,12 @@ class AuthService {
     const user = await userRepository.findOne({ where: { email } });
 
     if (!user) {
-      throw new Error('Combimação de email/senha erradas.');
+      throw new Error('E-mail ou senha incorretos.');
     }
 
     const passwordConfirmed = await compare(password, user.password);
     if (!passwordConfirmed) {
-      throw new Error('Combimação de email/senha erradas.');
+      throw new Error('E-mail ou senha incorretos.');
     }
 
     const token = sign({}, authConfig.jwt.secret as Secret, {

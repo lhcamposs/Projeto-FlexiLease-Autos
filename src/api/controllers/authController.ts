@@ -1,3 +1,4 @@
+import sendError from '../utils/sendError';
 import { Request, Response } from 'express';
 import AuthService from '../services/users/authService';
 
@@ -8,14 +9,14 @@ class AuthController {
 
       const createAuth = new AuthService();
 
-      const accessToken = await createAuth.execute({
+      const { accessToken } = await createAuth.execute({
         email,
         password,
       });
 
-      res.status(200).json({ accessToken });
+      return res.status(200).json({ accessToken });
     } catch (error) {
-      return res.status(400).json({ error: error.message });
+      return sendError(res, error);
     }
   }
 }

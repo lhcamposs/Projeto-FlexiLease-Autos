@@ -1,3 +1,4 @@
+import sendError from '../utils/sendError';
 import { Request, Response } from 'express';
 import CreateCarService from '../services/cars/createCarService';
 import ListCarService from '../services/cars/listCarService';
@@ -22,7 +23,7 @@ class CarController {
       });
       return res.status(201).json(car);
     } catch (error) {
-      return res.status(400).json({ error: error.message });
+      return sendError(res, error);
     }
   }
 
@@ -55,7 +56,7 @@ class CarController {
         offsets: Math.ceil(cars.length / 10),
       });
     } catch (error) {
-      return res.status(400).json({ error: error.message });
+      return sendError(res, error);
     }
   }
 
@@ -76,7 +77,7 @@ class CarController {
 
       return res.status(200).json(car);
     } catch (error) {
-      return res.status(400).json({ error: error.message });
+      return sendError(res, error);
     }
   }
 
@@ -107,7 +108,7 @@ class CarController {
 
       return res.status(200).json(car);
     } catch (error) {
-      return res.status(400).json({ error: error.message });
+      return sendError(res, error);
     }
   }
 
@@ -129,7 +130,7 @@ class CarController {
 
       return res.status(204).send();
     } catch (error) {
-      return res.status(400).json({ error: error.message });
+      return sendError(res, error);
     }
   }
 
@@ -154,9 +155,9 @@ class CarController {
         acessories,
       });
 
-      return res.json(car).status(200).send();
+      return res.status(200).json(car);
     } catch (error) {
-      return res.status(400).json({ error: error.message });
+      return sendError(res, error);
     }
   }
 }

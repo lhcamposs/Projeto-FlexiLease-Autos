@@ -4,7 +4,7 @@ import userRouter from './routes/user.routes';
 import authRouter from './routes/auth.routes';
 import reserveRouter from './routes/reserve.routes';
 import swaggerUi from 'swagger-ui-express';
-import swaggerDocs from 'swagger.json';
+import swaggerDocs from './docs/swagger.json';
 
 const routes = Router();
 

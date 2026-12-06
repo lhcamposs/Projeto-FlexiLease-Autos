@@ -1,0 +1,18 @@
+# Blueprint do Render: New + > Blueprint > selecione este repositório.
+services:
+  - type: web
+    name: flexilease-api
+    runtime: node
+    plan: free
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: APP_SECRET
+        generateValue: true
+      # Cole aqui a connection string do Postgres (Neon, Render Postgres...).
+      # Sem ela a API usa SQLite, que é apagado quando o serviço reinicia.
+      - key: DATABASE_URL
+        sync: false

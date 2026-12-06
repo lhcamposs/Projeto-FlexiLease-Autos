@@ -8,7 +8,7 @@ class DeleteUserService {
     const user = await userRepository.findOneBy({ id });
 
     if (!user) {
-      throw new Error('Usuario não encontrado.');
+      throw new Error('Usuário não encontrado.');
     }
 
     await userRepository.remove(user);

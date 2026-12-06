@@ -1,3 +1,4 @@
+import sendError from '../utils/sendError';
 import { Request, Response } from 'express';
 import CreateReserveService from '../services/reserves/createReserveService';
 import ListReserveService from '../services/reserves/listReserveService';
@@ -8,7 +9,7 @@ import DeleteReserveService from '../services/reserves/deleteReserveService';
 class Reservecontroller {
   public async create(req: Request, res: Response): Promise<Response> {
     try {
-      const { startDate, endDate, carId, finalValue } = req.body;
+      const { startDate, endDate, carId } = req.body;
 
       const { id: userId } = req.user;
 
@@ -17,13 +18,12 @@ class Reservecontroller {
         startDate,
         endDate,
         carId,
-        finalValue,
         userId: Number(userId),
       });
 
       return res.status(201).json(reserve);
     } catch (error) {
-      return res.status(400).json({ error: error.message });
+      return sendError(res, error);
     }
   }
 
@@ -42,6 +42,8 @@ class Reservecontroller {
         );
       }
       return res.status(200).json({
+        reserves: filteredReserves,
+        // Mantido por compatibilidade com a versão anterior da API.
         filteredReserves,
         total: filteredReserves.length,
         limit: 10,
@@ -49,7 +51,7 @@ class Reservecontroller {
         offsets: Math.ceil(reserves.length / 10),
       });
     } catch (error) {
-      return res.status(400).json({ error: error.message });
+      return sendError(res, error);
     }
   }
 
@@ -70,13 +72,13 @@ class Reservecontroller {
 
       return res.status(200).json(reserve);
     } catch (error) {
-      return res.status(400).json({ error: error.message });
+      return sendError(res, error);
     }
   }
 
   public async update(req: Request, res: Response): Promise<Response> {
     try {
-      const { startDate, endDate, finalValue, carId } = req.body;
+      const { startDate, endDate, carId } = req.body;
       const { id } = req.params;
       const { id: userId } = req.user;
 
@@ -94,14 +96,13 @@ class Reservecontroller {
         id: reserveId,
         startDate,
         endDate,
-        finalValue,
         carId,
-        userId: userId,
+        userId: Number(userId),
       });
 
       return res.status(200).json(reserve);
     } catch (error) {
-      return res.status(400).json({ error: error.message });
+      return sendError(res, error);
     }
   }
 
@@ -121,11 +122,11 @@ class Reservecontroller {
 
       const deleteCar = new DeleteReserveService();
 
-      await deleteCar.execute({ id: Number(id), userId });
+      await deleteCar.execute({ id: Number(id), userId: Number(userId) });
 
       return res.status(204).send();
     } catch (error) {
-      return res.status(400).json({ error: error.message });
+      return sendError(res, error);
     }
   }
 }

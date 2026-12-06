@@ -2,21 +2,31 @@ import CarModel from '@/api/models/car.model';
 import ReserveModel from '@/api/models/reserve.model';
 import UserModel from '@/api/models/user.model';
 import 'reflect-metadata';
-import { DataSource } from 'typeorm';
-import { CarModel1727975101231 } from './migrations/1727975101231-carModel';
-import { UserModel1727976766856 } from './migrations/1727976766856-userModel';
-import { ReserveModel1727977198232 } from './migrations/1727977198232-reserveModel';
+import 'dotenv/config';
+import { DataSource, DataSourceOptions } from 'typeorm';
 
-export const AppDataSource = new DataSource({
-  type: 'sqlite',
-  database: './database.sqlite',
-  synchronize: true,
-  logging: false,
-  entities: [CarModel, UserModel, ReserveModel],
-  migrations: [
-    CarModel1727975101231,
-    UserModel1727976766856,
-    ReserveModel1727977198232,
-  ],
-  subscribers: [],
-});
+const entities = [CarModel, UserModel, ReserveModel];
+
+// Com DATABASE_URL definida (ex.: Postgres do Neon ou do Render) os dados
+// persistem entre reinícios. Sem ela, usa SQLite local (desenvolvimento).
+const options: DataSourceOptions = process.env.DATABASE_URL
+  ? {
+      type: 'postgres',
+      url: process.env.DATABASE_URL,
+      ssl:
+        process.env.DATABASE_SSL === 'false'
+          ? false
+          : { rejectUnauthorized: false },
+      synchronize: true,
+      logging: false,
+      entities,
+    }
+  : {
+      type: 'sqlite',
+      database: process.env.SQLITE_PATH || './database.sqlite',
+      synchronize: true,
+      logging: false,
+      entities,
+    };
+
+export const AppDataSource = new DataSource(options);
