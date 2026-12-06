@@ -40,7 +40,10 @@ class CarController {
       }
 
       if (model) {
-        filteredCars = filteredCars.filter(car => car.model === model);
+        const term = String(model).toLowerCase();
+        filteredCars = filteredCars.filter(car =>
+          car.model.toLowerCase().includes(term),
+        );
       }
 
       if (valuePerDay) {
@@ -48,12 +51,12 @@ class CarController {
           car => car.valuePerDay === Number(valuePerDay),
         );
       }
+
+      filteredCars.sort((a, b) => a.model.localeCompare(b.model, 'pt-BR'));
+
       return res.status(200).json({
         cars: filteredCars,
         total: filteredCars.length,
-        limit: 10,
-        offset: 1,
-        offsets: Math.ceil(cars.length / 10),
       });
     } catch (error) {
       return sendError(res, error);
@@ -64,7 +67,7 @@ class CarController {
     try {
       const { id } = req.params;
       if (!/^\d+$/.test(id)) {
-        return res.status(400).json({ error: 'Id diferente do padrao' });
+        return res.status(400).json({ error: 'Id diferente do padrão' });
       }
 
       if (!id) {
@@ -88,7 +91,7 @@ class CarController {
       const { id } = req.params;
 
       if (!/^\d+$/.test(id)) {
-        return res.status(400).json({ error: 'Id diferente do padrao' });
+        return res.status(400).json({ error: 'Id diferente do padrão' });
       }
 
       if (!id) {
@@ -117,7 +120,7 @@ class CarController {
       const { id } = req.params;
 
       if (!/^\d+$/.test(id)) {
-        return res.status(400).json({ error: 'Id diferente do padrao' });
+        return res.status(400).json({ error: 'Id diferente do padrão' });
       }
 
       if (!id) {
@@ -141,7 +144,7 @@ class CarController {
       const { id } = req.params;
 
       if (!/^\d+$/.test(id)) {
-        return res.status(400).json({ error: 'Id diferente do padrao' });
+        return res.status(400).json({ error: 'Id diferente do padrão' });
       }
 
       if (!id) {

@@ -29,26 +29,14 @@ class Reservecontroller {
 
   public async list(req: Request, res: Response): Promise<Response> {
     try {
-      const { finalValue } = req.query;
-
-      const listReserves = new ListReserveService();
-      const reserves = await listReserves.execute();
-
-      let filteredReserves = reserves;
-
-      if (finalValue) {
-        filteredReserves = filteredReserves.filter(
-          car => car.finalValue === Number(finalValue),
-        );
-      }
+      const reserves = await new ListReserveService().execute(
+        Number(req.user.id),
+      );
       return res.status(200).json({
-        reserves: filteredReserves,
+        reserves,
         // Mantido por compatibilidade com a versão anterior da API.
-        filteredReserves,
-        total: filteredReserves.length,
-        limit: 10,
-        offset: 1,
-        offsets: Math.ceil(reserves.length / 10),
+        filteredReserves: reserves,
+        total: reserves.length,
       });
     } catch (error) {
       return sendError(res, error);
@@ -59,17 +47,13 @@ class Reservecontroller {
     try {
       const { id } = req.params;
       if (!/^\d+$/.test(id)) {
-        return res.status(400).json({ error: 'Id diferente do padrao' });
+        return res.status(400).json({ error: 'Id diferente do padrão' });
       }
 
-      if (!id) {
-        return res.status(404).json({ error: 'Carro não encontrado' });
-      }
-
-      const showReserve = new ShowReserveService();
-
-      const reserve = await showReserve.execute(Number(id));
-
+      const reserve = await new ShowReserveService().execute(
+        Number(id),
+        Number(req.user.id),
+      );
       return res.status(200).json(reserve);
     } catch (error) {
       return sendError(res, error);
@@ -83,7 +67,7 @@ class Reservecontroller {
       const { id: userId } = req.user;
 
       if (!/^\d+$/.test(id)) {
-        return res.status(400).json({ error: 'Id diferente do padrao' });
+        return res.status(400).json({ error: 'Id diferente do padrão' });
       }
 
       if (!id) {
@@ -113,7 +97,7 @@ class Reservecontroller {
       const userId = req.user.id;
 
       if (!/^\d+$/.test(id)) {
-        return res.status(400).json({ error: 'Id diferente do padrao' });
+        return res.status(400).json({ error: 'Id diferente do padrão' });
       }
 
       if (!id) {

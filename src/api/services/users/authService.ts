@@ -16,7 +16,9 @@ interface IResponse {
 class AuthService {
   public async execute({ email, password }: IRequestAuth): Promise<IResponse> {
     const userRepository = AppDataSource.getRepository(UserModel);
-    const user = await userRepository.findOne({ where: { email } });
+    const user = await userRepository.findOne({
+      where: { email: email.trim().toLowerCase() },
+    });
 
     if (!user) {
       throw new Error('E-mail ou senha incorretos.');

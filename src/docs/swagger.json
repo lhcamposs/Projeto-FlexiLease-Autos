@@ -22,6 +22,9 @@
   ],
   "tags": [
     {
+      "name": "Autenticação"
+    },
+    {
       "name": "Carros",
       "description": "Operações sobre os carros"
     },
@@ -35,6 +38,65 @@
     }
   ],
   "paths": {
+    "/auth": {
+      "post": {
+        "tags": [
+          "Autenticação"
+        ],
+        "summary": "Login: devolve o token JWT",
+        "description": "Use o token no cabeçalho Authorization: Bearer <token>. Limite de 20 tentativas a cada 15 minutos por IP.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "email",
+                  "password"
+                ],
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "example": "luan@teste.com"
+                  },
+                  "password": {
+                    "type": "string",
+                    "example": "123456"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Login realizado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "accessToken": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos"
+          },
+          "401": {
+            "description": "E-mail ou senha incorretos"
+          },
+          "429": {
+            "description": "Muitas tentativas de login"
+          }
+        }
+      }
+    },
     "/car": {
       "post": {
         "summary": "Registra um carro",
@@ -334,7 +396,7 @@
             "description": "Carro removido com sucesso"
           },
           "400": {
-            "description": "Erro no formato do ID fornecido"
+            "description": "O carro tem reservas em andamento ou futuras"
           },
           "404": {
             "description": "Carro não encontrado"
@@ -947,10 +1009,11 @@
           "400": {
             "description": "Erro de validação dos dados fornecidos"
           }
-        }
+        },
+        "description": "O userId vem do token e o finalValue é calculado pela API (diárias × valor da diária). A data de retirada não pode estar no passado e o carro não pode ter outra reserva no mesmo período."
       },
       "get": {
-        "summary": "Lista todas as reservas",
+        "summary": "Lista as reservas do usuário autenticado (com resumo do carro)",
         "tags": [
           "Reservas"
         ],
@@ -1043,12 +1106,13 @@
               }
             }
           }
-        }
+        },
+        "description": "Retorna { reserves, total }. Cada reserva traz \"car\": { id, model, year, valuePerDay } ou null se o carro foi excluído."
       }
     },
     "/reserve/{id}": {
       "get": {
-        "summary": "Busca uma reserva pelo ID",
+        "summary": "Detalha uma reserva do usuário autenticado",
         "tags": [
           "Reservas"
         ],
@@ -1108,7 +1172,7 @@
             "description": "Erro no formato do ID fornecido"
           },
           "403": {
-            "description": "Acesso negado, apenas o próprio usuário pode visualizar suas reservas"
+            "description": "A reserva pertence a outro usuário"
           },
           "404": {
             "description": "Reserva não encontrada"

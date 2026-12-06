@@ -33,6 +33,7 @@ class UpdateUserService {
       throw new Error('Usuário não encontrado');
     }
 
+    if (email !== undefined) email = email.trim().toLowerCase();
     if (email !== undefined && email !== user.email) {
       const emailOwner = await userRepository.findOneBy({ email });
       if (emailOwner && emailOwner.id !== user.id) {

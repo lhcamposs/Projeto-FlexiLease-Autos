@@ -8,6 +8,10 @@ import routes from './index.routes';
 
 const app = express();
 
+// No Render a API fica atrás de um proxy; isso permite identificar o IP real
+// do cliente (usado pelo limite de tentativas de login).
+app.set('trust proxy', 1);
+
 // Permite que o app Flutter (mobile ou web) consuma a API de outra origem.
 app.use(cors());
 app.use(express.json());

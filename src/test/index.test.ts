@@ -169,6 +169,126 @@ describe('CRUD de reservas', () => {
   });
 });
 
+describe('Melhorias para o app', () => {
+  const other = {
+    ...adult,
+    name: 'Maria Souza',
+    cpf: '390.533.447-05',
+    email: 'Maria@Teste.com ',
+  };
+  let otherToken: string;
+  let futureReserveId: number;
+
+  it('mensagens de validação em português', async () => {
+    const res = await request(app)
+      .post('/v1/car')
+      .set(auth())
+      .send({ ...car, year: 1900 });
+    expect(res.status).toBe(400);
+    expect(res.body.validation.body.message).toBe(
+      'Ano deve ser maior ou igual a 1950.',
+    );
+
+    const cpf = await request(app)
+      .post('/v1/user')
+      .send({ ...other, cpf: '39053344705' });
+    expect(cpf.body.validation.body.message).toBe(
+      'CPF deve estar no formato 000.000.000-00.',
+    );
+  });
+
+  it('login exige e-mail e senha', async () => {
+    const res = await request(app)
+      .post('/v1/auth')
+      .send({ email: adult.email });
+    expect(res.status).toBe(400);
+    expect(res.body.validation.body.message).toBe(
+      'Senha: preenchimento obrigatório.',
+    );
+  });
+
+  it('e-mail não diferencia maiúsculas', async () => {
+    const created = await request(app).post('/v1/user').send(other);
+    expect(created.status).toBe(201);
+    expect(created.body.email).toBe('maria@teste.com');
+
+    const dup = await request(app)
+      .post('/v1/user')
+      .send({ ...other, cpf: '529.982.247-25', email: 'MARIA@teste.com' });
+    expect(dup.status).toBe(400);
+
+    const login = await request(app)
+      .post('/v1/auth')
+      .send({ email: 'MARIA@TESTE.COM', password: other.password });
+    expect(login.status).toBe(200);
+    otherToken = login.body.accessToken;
+  });
+
+  it('recusa reserva com retirada no passado', async () => {
+    const res = await request(app)
+      .post('/v1/reserve')
+      .set(auth())
+      .send({ startDate: '2020-01-10', endDate: '2020-01-12', carId });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe(
+      'A data de retirada não pode estar no passado.',
+    );
+  });
+
+  it('lista só as reservas do usuário e inclui o carro', async () => {
+    const mine = await request(app)
+      .post('/v1/reserve')
+      .set(auth())
+      .send({ startDate: '2031-03-01', endDate: '2031-03-03', carId });
+    expect(mine.status).toBe(201);
+    expect(mine.body.car.model).toBe('Onix Plus');
+    futureReserveId = mine.body.id;
+
+    const otherList = await request(app)
+      .get('/v1/reserve')
+      .set({ Authorization: `Bearer ${otherToken}` });
+    expect(otherList.body.reserves).toHaveLength(0);
+
+    const myList = await request(app).get('/v1/reserve').set(auth());
+    expect(myList.body.reserves).toHaveLength(1);
+    expect(myList.body.reserves[0].car.id).toBe(carId);
+  });
+
+  it('não mostra a reserva de outro usuário', async () => {
+    const res = await request(app)
+      .get(`/v1/reserve/${futureReserveId}`)
+      .set({ Authorization: `Bearer ${otherToken}` });
+    expect(res.status).toBe(403);
+  });
+
+  it('não exclui carro com reserva futura', async () => {
+    const res = await request(app).delete(`/v1/car/${carId}`).set(auth());
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/reservas em andamento ou futuras/);
+    await request(app).delete(`/v1/reserve/${futureReserveId}`).set(auth());
+  });
+
+  it('excluir a conta remove as reservas do usuário', async () => {
+    const reserve = await request(app)
+      .post('/v1/reserve')
+      .set({ Authorization: `Bearer ${otherToken}` })
+      .send({ startDate: '2032-05-01', endDate: '2032-05-02', carId });
+    expect(reserve.status).toBe(201);
+
+    const me = await request(app)
+      .get('/v1/user/me')
+      .set({ Authorization: `Bearer ${otherToken}` });
+    const del = await request(app)
+      .delete(`/v1/user/${me.body.id}`)
+      .set({ Authorization: `Bearer ${otherToken}` });
+    expect(del.status).toBe(204);
+
+    // Sem a reserva órfã, o carro pode ser excluído depois.
+    const repo = AppDataSource.getRepository('reserve');
+    expect(await repo.countBy({ userId: me.body.id })).toBe(0);
+  });
+});
+
 describe('Exclusões', () => {
   it('exclui o carro e depois responde 404', async () => {
     expect(

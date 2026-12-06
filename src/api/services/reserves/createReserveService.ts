@@ -2,7 +2,12 @@ import CarModel from '@/api/models/car.model';
 import ReserveModel from '@/api/models/reserve.model';
 import UserModel from '@/api/models/user.model';
 import { AppDataSource } from '@/database/data-source';
-import { calculateFinalValue, ensureCarIsAvailable } from './reserveRules';
+import { attachCars, ReserveWithCar } from './listReserveService';
+import {
+  calculateFinalValue,
+  ensureCarIsAvailable,
+  ensureNotInPast,
+} from './reserveRules';
 
 interface IRequestCreateReserve {
   startDate: Date | string;
@@ -17,7 +22,7 @@ class CreateReserveService {
     endDate,
     carId,
     userId,
-  }: IRequestCreateReserve): Promise<ReserveModel> {
+  }: IRequestCreateReserve): Promise<ReserveWithCar> {
     const reserveRepository = AppDataSource.getRepository(ReserveModel);
     const userRepository = AppDataSource.getRepository(UserModel);
     const carRepository = AppDataSource.getRepository(CarModel);
@@ -40,6 +45,7 @@ class CreateReserveService {
 
     const start = new Date(startDate);
     const end = new Date(endDate);
+    ensureNotInPast(start);
     const finalValue = calculateFinalValue(car, start, end);
     await ensureCarIsAvailable(carId, start, end);
 
@@ -52,7 +58,8 @@ class CreateReserveService {
     });
 
     await reserveRepository.save(reserve);
-    return reserve;
+    const [withCar] = await attachCars([reserve]);
+    return withCar;
   }
 }
 

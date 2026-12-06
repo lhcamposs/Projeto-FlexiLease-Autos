@@ -55,20 +55,21 @@ Todas as rotas, exceto `POST /v1/user` e `POST /v1/auth`, exigem o cabeçalho `A
 |---|---|---|
 | GET | `/` | Saúde da API |
 | POST | `/v1/user` | Cadastra usuário (`qualified` é calculado pela idade) |
-| POST | `/v1/auth` | Login. Retorna `{ "accessToken": "..." }` |
+| POST | `/v1/auth` | Login. Retorna `{ "accessToken": "..." }` (máx. 20 tentativas a cada 15 min por IP) |
 | GET | `/v1/user/me` | Usuário autenticado |
 | GET / PUT / DELETE | `/v1/user/:id` | Somente o próprio usuário |
 | GET / POST | `/v1/car` | Lista (`{ cars, total }`) / cadastra carro |
 | GET / PUT / PATCH / DELETE | `/v1/car/:id` | Detalha / atualiza / atualiza acessórios / exclui |
-| GET / POST | `/v1/reserve` | Lista (`{ reserves, total }`) / cria reserva |
-| GET / PUT / DELETE | `/v1/reserve/:id` | Detalha / altera / exclui (só o dono altera ou exclui) |
+| GET / POST | `/v1/reserve` | Lista as reservas **do usuário logado** (`{ reserves, total }`, cada uma com o resumo do `car`) / cria reserva |
+| GET / PUT / DELETE | `/v1/reserve/:id` | Detalha / altera / exclui (somente o dono) |
 
 Regras principais:
 
 - **Carro:** ano entre 1950 e o ano seguinte ao atual; pelo menos um acessório, sem repetição.
-- **Usuário:** CPF no formato `000.000.000-00`, CEP `00000-000`, senha com 6 ou mais caracteres. O endereço é preenchido pelo ViaCEP.
-- **Reserva:** só para maiores de 18 anos; data final depois da inicial; `finalValue = diárias × valorPorDia`, calculado pela API; não pode haver duas reservas do mesmo carro no mesmo período.
-- Erros de validação retornam **400**, falta de token **401**, acesso a recurso de outro usuário **403** e recurso inexistente **404**, sempre em JSON.
+- **Usuário:** CPF no formato `000.000.000-00`, CEP `00000-000`, senha com 6 ou mais caracteres. O e-mail é salvo em minúsculas (o login não diferencia maiúsculas). O endereço é preenchido pelo ViaCEP. Excluir a conta remove também as reservas do usuário.
+- **Reserva:** só para maiores de 18 anos; retirada a partir de hoje; data final depois da inicial; `finalValue = diárias × valorPorDia`, calculado pela API; não pode haver duas reservas do mesmo carro no mesmo período.
+- **Exclusão de carro:** bloqueada enquanto houver reservas em andamento ou futuras para ele.
+- Erros de validação retornam **400** com mensagens em português, falta de token **401**, acesso a recurso de outro usuário **403**, recurso inexistente **404** e excesso de tentativas de login **429**, sempre em JSON.
 
 ## Deploy gratuito no Render
 

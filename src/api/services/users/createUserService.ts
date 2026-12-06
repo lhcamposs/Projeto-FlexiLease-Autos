@@ -24,6 +24,7 @@ class CreateUserService {
     email,
     password,
   }: IRequestCreateUser): Promise<UserModel> {
+    email = email.trim().toLowerCase();
     const userRepository = AppDataSource.getRepository(UserModel);
 
     const existingCpf = await userRepository.findOneBy({ cpf });

@@ -1,7 +1,12 @@
 import CarModel from '@/api/models/car.model';
 import ReserveModel from '@/api/models/reserve.model';
 import { AppDataSource } from '@/database/data-source';
-import { calculateFinalValue, ensureCarIsAvailable } from './reserveRules';
+import { attachCars, ReserveWithCar } from './listReserveService';
+import {
+  calculateFinalValue,
+  ensureCarIsAvailable,
+  ensureNotInPast,
+} from './reserveRules';
 
 interface IRequestUpdateReserve {
   id: number;
@@ -18,7 +23,7 @@ class UpdateReserveService {
     endDate,
     carId,
     userId,
-  }: IRequestUpdateReserve): Promise<ReserveModel> {
+  }: IRequestUpdateReserve): Promise<ReserveWithCar> {
     const reserveRepository = AppDataSource.getRepository(ReserveModel);
     const carRepository = AppDataSource.getRepository(CarModel);
 
@@ -39,6 +44,10 @@ class UpdateReserveService {
 
     const start = startDate ? new Date(startDate) : new Date(reserve.startDate);
     const end = endDate ? new Date(endDate) : new Date(reserve.endDate);
+    // Ao editar, só valida o passado se a data de retirada mudou.
+    if (start.getTime() !== new Date(reserve.startDate).getTime()) {
+      ensureNotInPast(start);
+    }
     const finalValue = calculateFinalValue(car, start, end);
     await ensureCarIsAvailable(newCarId, start, end, reserve.id);
 
@@ -48,7 +57,8 @@ class UpdateReserveService {
     reserve.finalValue = finalValue;
 
     await reserveRepository.save(reserve);
-    return reserve;
+    const [withCar] = await attachCars([reserve]);
+    return withCar;
   }
 }
 

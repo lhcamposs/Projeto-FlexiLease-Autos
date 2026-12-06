@@ -20,6 +20,19 @@ export function calculateFinalValue(
   return Number((car.valuePerDay * days).toFixed(2));
 }
 
+/** Hoje à meia-noite (UTC), o mesmo formato das datas AAAA-MM-DD da API. */
+function todayUtc(): Date {
+  const now = new Date();
+  return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+}
+
+/** A retirada não pode ser em uma data que já passou. */
+export function ensureNotInPast(startDate: Date): void {
+  if (startDate.getTime() < todayUtc().getTime()) {
+    throw new Error('A data de retirada não pode estar no passado.');
+  }
+}
+
 /** Impede duas reservas do mesmo carro com períodos sobrepostos. */
 export async function ensureCarIsAvailable(
   carId: number,
